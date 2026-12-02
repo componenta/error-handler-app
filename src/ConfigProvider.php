@@ -17,6 +17,7 @@ use Componenta\Error\App\Factory\ErrorReporterFactory;
 use Componenta\Error\App\Factory\HttpErrorHandlerFactory;
 use Componenta\Error\App\Factory\HttpErrorResponseGeneratorFactory;
 use Componenta\Error\App\Factory\RenderingCliErrorHandlerFactory;
+use Componenta\Error\App\Internal\TypedService;
 use Componenta\Error\ErrorId\ErrorIdGeneratorInterface;
 use Componenta\Error\ErrorId\RandomErrorIdGenerator;
 use Componenta\Error\ErrorOccurrenceFactory;
@@ -69,19 +70,19 @@ final class ConfigProvider extends BaseConfigProvider
             Psr3ErrorListener::class => Psr3ErrorListenerFactory::class,
             ErrorReportingPolicyInterface::class => NonReportableErrorsFactory::class,
             ConfigKey::HTTP_RENDERER => static function (ContainerInterface $container): PrettyPageRenderer|SafeRenderer {
-                $paths = $container->get(PathResolverInterface::class);
+                $paths = self::paths($container);
 
                 return self::debugEnabled($container, $paths)
                     ? new PrettyPageRenderer(debug: true)
                     : new SafeRenderer(templatePath: $paths->resolve('templates/error/500.phtml'));
             },
             ConfigKey::CLI_RENDERER => static function (ContainerInterface $container): PlainTextRenderer|SafeCliRenderer {
-                return self::debugEnabled($container, $container->get(PathResolverInterface::class))
+                return self::debugEnabled($container, self::paths($container))
                     ? new PlainTextRenderer(debug: true)
                     : new SafeCliRenderer();
             },
             FileLogListener::class => static function (ContainerInterface $container): FileLogListener {
-                $paths = $container->get(PathResolverInterface::class);
+                $paths = self::paths($container);
 
                 return new FileLogListener(
                     $paths->resolve('log/error-handler'),
@@ -89,7 +90,7 @@ final class ConfigProvider extends BaseConfigProvider
                 );
             },
             HtmlLogListener::class => static function (ContainerInterface $container): HtmlLogListener {
-                $paths = $container->get(PathResolverInterface::class);
+                $paths = self::paths($container);
 
                 return new HtmlLogListener(
                     logDir: $paths->resolve('log/error-handler'),
@@ -99,7 +100,7 @@ final class ConfigProvider extends BaseConfigProvider
             },
             SafeRenderer::class => static function (ContainerInterface $container): SafeRenderer {
                 return new SafeRenderer(
-                    templatePath: $container->get(PathResolverInterface::class)->resolve('templates/error/500.phtml'),
+                    templatePath: self::paths($container)->resolve('templates/error/500.phtml'),
                 );
             },
         ];
@@ -115,6 +116,11 @@ final class ConfigProvider extends BaseConfigProvider
             ConfigKey::HTTP_FALLBACK_GENERATOR => HttpErrorResponseGenerator::class,
             ConfigKey::CLI_FALLBACK_HANDLER => RenderingCliErrorHandler::class,
         ];
+    }
+
+    private static function paths(ContainerInterface $container): PathResolverInterface
+    {
+        return TypedService::get($container, PathResolverInterface::class, PathResolverInterface::class);
     }
 
     private static function debugEnabled(ContainerInterface $container, PathResolverInterface $paths): bool

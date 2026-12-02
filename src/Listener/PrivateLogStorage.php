@@ -43,7 +43,7 @@ final readonly class PrivateLogStorage
             self::assertRegular($existing);
         }
 
-        $file = @fopen($path, 'ab');
+        $file = @fopen($path, PHP_INT_SIZE === 4 ? 'a+b' : 'ab');
         if ($file === false) {
             throw new RuntimeException('Unable to open the error log.');
         }
@@ -57,10 +57,13 @@ final readonly class PrivateLogStorage
                 // The named file may have been rotated while waiting for the lock.
                 $this->verifyOpenedFile($file, $path);
                 $metadata = fstat($file);
-                if ($metadata === false) {
+                if ($metadata === false || $metadata['size'] < 0) {
                     throw new RuntimeException('Unable to determine the original log size.');
                 }
                 $size = $metadata['size'];
+                if (PHP_INT_SIZE === 4) {
+                    self::verifyRollbackSize($file, $size);
+                }
                 try {
                     self::write($file, $record);
                 } catch (\Throwable $failure) {
@@ -151,6 +154,27 @@ final readonly class PrivateLogStorage
     {
         if (DIRECTORY_SEPARATOR === '/' && !@chmod($path, 0600)) {
             throw new RuntimeException('Unable to restrict error log permissions.');
+        }
+    }
+
+    /** @param resource $file */
+    private static function verifyRollbackSize($file, int $size): void
+    {
+        $message = 'Unable to verify the original error log size for append rollback.';
+        try {
+            // A wrapped stat size can be positive. Check the last byte and EOF on the locked file.
+            $atBoundary = @fseek($file, max(0, $size - 1), SEEK_SET) === 0;
+            if ($atBoundary && $size > 0) {
+                $lastByte = @fread($file, 1);
+                $atBoundary = $lastByte !== false && $lastByte !== '';
+            }
+            $verified = $atBoundary && @fread($file, 1) === '' && feof($file) && @fseek($file, 0, SEEK_END) === 0;
+        } catch (\Throwable $failure) {
+            throw new RuntimeException($message, previous: $failure);
+        }
+
+        if (!$verified) {
+            throw new RuntimeException($message);
         }
     }
 

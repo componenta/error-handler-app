@@ -7,8 +7,10 @@ namespace Componenta\Error\App\Tests\ErrorHandler;
 use Componenta\ClassFinder\ClassIterator;
 use Componenta\ClassFinder\ClassIteratorInterface;
 use Componenta\Config\Config;
+use Componenta\Config\ConfigKey as DependencyConfigKey;
 use Componenta\Config\Environment;
 use Componenta\Error\App\ConfigKey;
+use Componenta\Error\App\ConfigProvider;
 use Componenta\Error\App\Factory\ErrorListenerProviderFactory;
 use Componenta\Error\App\Factory\NonReportableErrorsFactory;
 use Componenta\Error\Context\CliContext;
@@ -19,6 +21,7 @@ use Componenta\Error\Event\ErrorEventInterface;
 use Componenta\Error\Event\ErrorListener;
 use Componenta\Error\Event\ErrorListenerInterface;
 use Componenta\Error\Reporter\ErrorReporter;
+use Componenta\Stdlib\PathResolverInterface;
 use Componenta\Tokenizer\ClassInfo;
 use InvalidArgumentException;
 use LogicException;
@@ -47,6 +50,18 @@ final class ExplicitAttributedListener implements ErrorListenerInterface
 
 final class ReportingConfigurationTest extends TestCase
 {
+    public function testRendererFactoryRejectsAnIncorrectlyTypedPathResolver(): void
+    {
+        $configuration = (new ConfigProvider())();
+        $factory = $configuration[DependencyConfigKey::DEPENDENCIES][DependencyConfigKey::FACTORIES][ConfigKey::HTTP_RENDERER];
+        $resolutions = [];
+        $container = $this->container([PathResolverInterface::class => new \stdClass()], $resolutions);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(PathResolverInterface::class);
+        $factory($container);
+    }
+
     public function testExplicitRegistrationsAndDiscoveredListenersShareTheReportingPolicy(): void
     {
         $seen = [];

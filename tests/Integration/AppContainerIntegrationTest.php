@@ -25,6 +25,8 @@ use Componenta\Error\ErrorOccurrenceFactory;
 use Componenta\Error\Reporter\Attribute\NonReportable;
 use Componenta\Error\Handler\CliErrorHandlerInterface;
 use Componenta\Error\Handler\HttpErrorHandlerInterface;
+use Componenta\Error\Http\Middleware\ErrorHandlerMiddleware;
+use Componenta\Error\Renderer\SafeRenderer;
 use Componenta\Stdlib\PathResolverInterface;
 use Componenta\Stdlib\PathResolver;
 use Psr\Clock\ClockInterface;
@@ -33,6 +35,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -90,6 +93,13 @@ final class AppContainerIntegrationTest extends TestCase
 
             $container = (new ContainerFactory())->create($composition->config, $composition->dependencies);
             $container->get(ErrorListenerProviderInterface::class);
+
+            self::assertInstanceOf(SafeRenderer::class, $container->get(SafeRenderer::class));
+            $success = $container->get(ResponseFactoryInterface::class)->createResponse(204);
+            $requestHandler = $this->createStub(RequestHandlerInterface::class);
+            $requestHandler->method('handle')->willReturn($success);
+            $middleware = $container->get(ErrorHandlerMiddleware::class);
+            self::assertSame($success, $middleware->process(new ServerRequest('GET', '/health'), $requestHandler));
             self::assertSame([], $listener->events);
             $error = new RuntimeException('private-exception-message');
             $factory = $container->get(ErrorOccurrenceFactory::class);

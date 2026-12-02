@@ -34,13 +34,19 @@ final class EnvDebugResolver
             foreach (['.env', '.env.local'] as $name) {
                 $path = $paths->resolve($name);
                 if (!is_file($path)) {
+                    if (file_exists($path) || is_link($path)) {
+                        return false;
+                    }
                     continue;
                 }
                 $size = @filesize($path);
                 if ($size === false || $size > 1_048_576 || !is_readable($path)) {
                     return false;
                 }
-                $values = (new EnvLoader(dirname($path), filenames: [basename($path)]))->read() ?? [];
+                $values = (new EnvLoader(dirname($path), filenames: [basename($path)]))->read();
+                if ($values === null) {
+                    return false;
+                }
                 if (array_key_exists(self::KEY, $values)) {
                     $value = $values[self::KEY];
                 }

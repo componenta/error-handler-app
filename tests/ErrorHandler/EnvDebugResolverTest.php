@@ -82,6 +82,41 @@ it('uses the final assignment and local dotenv override', function (): void {
     }
 });
 
+it('distinguishes missing, empty and unusable local dotenv overrides', function (): void {
+    $dir = errorHandlerAppTempDir();
+    $paths = errorHandlerAppPathResolver($dir);
+    $local = $paths->resolve('.env.local');
+    $previousProcess = getenv('APP_DEBUG', true);
+    $hadEnvValue = array_key_exists('APP_DEBUG', $_ENV);
+    $previousEnv = $_ENV['APP_DEBUG'] ?? null;
+
+    try {
+        putenv('APP_DEBUG');
+        unset($_ENV['APP_DEBUG']);
+        file_put_contents($paths->resolve('.env'), "APP_DEBUG=true\n");
+        expect(EnvDebugResolver::resolve($paths))->toBeTrue();
+
+        file_put_contents($local, '');
+        expect(EnvDebugResolver::resolve($paths))->toBeTrue();
+        unlink($local);
+
+        mkdir($local);
+        expect(EnvDebugResolver::resolve($paths))->toBeFalse();
+    } finally {
+        putenv($previousProcess === false ? 'APP_DEBUG' : 'APP_DEBUG=' . $previousProcess);
+        if ($hadEnvValue) {
+            $_ENV['APP_DEBUG'] = $previousEnv;
+        }
+        if (is_dir($local)) {
+            rmdir($local);
+        } elseif (is_file($local)) {
+            unlink($local);
+        }
+        unlink($paths->resolve('.env'));
+        rmdir($dir);
+    }
+});
+
 it('does not reread dotenv after runtime configuration is composed', function (): void {
     $dir = errorHandlerAppTempDir();
     $paths = errorHandlerAppPathResolver($dir);

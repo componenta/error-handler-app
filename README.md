@@ -64,7 +64,7 @@ This package supplies all Componenta configuration keys, service factories, alia
 
 ## Version 2 migration and operational security
 
-Requires Config 4 and Error Handler 2. The package no longer depends on an application runtime or HTTP emitter. Both log listeners write to `log/error-handler` by default. Log records carry an error ID for correlation; request URIs and command arguments are omitted. On POSIX systems the log directory must be private (0700) and files use 0600. HTML snapshots are exclusive files, limited to 2 MiB per snapshot, and disabled by default when constructed manually. Keep the directory outside the document root and configure rotation and retention with your deployment tooling. Debug output may contain sensitive exception messages and source code; enable it only in trusted environments.
+Requires Config 4 and Error Handler 2. The package no longer depends on an application runtime or HTTP emitter. Both log listeners write to `log/error-handler` by default. Log records carry an error ID for correlation. JSON Lines records and the default PSR-3 listener omit request URIs and command arguments. Debug HTML snapshots may include a filtered request URL and path. On POSIX systems the log directory must be private (0700) and files use 0600. HTML snapshots are exclusive files, limited to 2 MiB per snapshot, and disabled by default when constructed manually. Keep the directory outside the document root and configure rotation and retention with your deployment tooling. Enable debug output only in trusted environments because it may contain sensitive exception messages and source code.
 
 Renderers return the core `RenderedError` value (`content`, `contentType`, `Stringable`). HTML snapshots consume this same contract, without a separate HTTP rendering method.
 
@@ -91,8 +91,17 @@ The application creates a composite provider (explicit registrations first, attr
 
 The configured log directory and its ancestors must be deployment-controlled. The leaf directory must not be a symlink, including paths with equivalent trailing separators or dot components; file identity is checked again after acquiring the append lock. External rotation may race with writes and must be coordinated with the application.
 
+On 32-bit PHP, the application needs read and write access to append log records. While holding the exclusive lock, the storage checks the file size on the open stream so that a partial write can be rolled back safely. If the size cannot be verified, the append fails with a `RuntimeException` before writing any record bytes.
+
 Only `Componenta\Error\App\ConfigProvider` is registered. The standalone core no longer registers a configuration provider or exposes Componenta configuration keys. Import `Componenta\Error\App\ConfigKey` for HTTP/CLI settings (`HTTP_FALLBACK_GENERATOR`, `HTTP_GENERATORS`, `CLI_FALLBACK_HANDLER`, `ERROR_LEVEL`, renderers and reporting settings). Existing string key values are preserved.
 
 `HtmlLogListener` accepts any `ErrorRendererInterface` implementation. It checks whether the renderer supports the original error and HTTP context, then renders that context unchanged and requires a `text/html` result (parameters are allowed). Unsupported occurrences are skipped; a non-HTML result raises `UnexpectedValueException` before any file is written. There is no retry with a substituted `Accept` header. The default application factory still injects `PrettyPageRenderer(debug: true)` for enabled diagnostic snapshots. A custom renderer must explicitly produce HTML for every occurrence it supports for this listener.
 
 File logging preserves the primary error record even if optional request method or response status access fails; unavailable fields are omitted independently. Anonymous exception types are represented by their diagnostic type name, without the anonymous class's generated path suffix.
+
+## Tests
+
+`composer test` runs the package suite on PHP 8.4 or newer within PHP 8.
+The container integration suite requires PHP 8.5.13 or newer within PHP 8.5
+and a DI 6 release. Add DI 6 as a development dependency before running
+`composer test:integration` locally.

@@ -4,6 +4,12 @@ on:
     branches: [refactor/error-handler-v2]
   pull_request:
   workflow_dispatch:
+    inputs:
+      use_published_core:
+        description: Install the released Error Handler and DI packages through Composer
+        type: boolean
+        required: false
+        default: true
   workflow_call:
     inputs:
       use_published_core:
@@ -61,7 +67,10 @@ jobs:
           coverage: none
       - if: ${{ !inputs.use_published_core }}
         run: composer config repositories.error-handler '{"type":"path","url":".deps/error-handler","options":{"symlink":false,"versions":{"componenta/error-handler":"2.0.0"}}}'
-      - run: composer require --dev --no-interaction --no-update 'componenta/di:dev-main'
+      - if: ${{ inputs.use_published_core }}
+        run: composer require --dev --no-interaction --no-update 'componenta/di:^6.0'
+      - if: ${{ !inputs.use_published_core }}
+        run: composer require --dev --no-interaction --no-update 'componenta/di:dev-main'
       - run: composer update --no-interaction --prefer-dist
       - run: composer audit --locked --no-dev --no-interaction
       - run: composer test:integration
