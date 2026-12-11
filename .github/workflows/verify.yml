@@ -1,7 +1,7 @@
 name: Verify error handler application integration
 on:
   push:
-    branches: [refactor/error-handler-v2]
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
