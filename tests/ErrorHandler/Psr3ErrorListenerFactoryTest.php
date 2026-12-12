@@ -6,7 +6,9 @@ namespace Componenta\Error\App\Tests\ErrorHandler;
 
 use Componenta\Config\Config;
 use Componenta\Config\ConfigKey as DependencyConfigKey;
+use Componenta\Config\ContainerValue;
 use Componenta\Config\Environment;
+use Componenta\Config\Exception\InvalidContainerValueException;
 use Componenta\Error\App\ConfigKey;
 use Componenta\Error\App\ConfigProvider;
 use Componenta\Error\App\Factory\ErrorListenerProviderFactory;
@@ -15,7 +17,6 @@ use Componenta\Error\Context\CliContext;
 use Componenta\Error\ErrorOccurrence;
 use Componenta\Error\Listener\Psr3ErrorListener;
 use Componenta\Error\Reporter\ErrorReporter;
-use LogicException;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -47,16 +48,15 @@ final class Psr3ErrorListenerFactoryTest extends TestCase
         );
         $loggerContainer = $this->createMock(ContainerInterface::class);
         $loggerContainer->expects(self::once())->method('get')->with(LoggerInterface::class)->willReturn($logger);
-        $listener = (new Psr3ErrorListenerFactory())($loggerContainer);
-
         $config = new Config([ConfigKey::ERROR_LISTENERS => [Throwable::class => [Psr3ErrorListener::class]]], new Environment([]));
+        $listener = (new Psr3ErrorListenerFactory())(new ContainerValue($loggerContainer, $config));
+
         $container = $this->createStub(ContainerInterface::class);
         $container->method('has')->willReturn(false);
         $container->method('get')->willReturnMap([
-            [Config::class, $config],
             [Psr3ErrorListener::class, $listener],
         ]);
-        $provider = (new ErrorListenerProviderFactory())($container);
+        $provider = (new ErrorListenerProviderFactory())(new ContainerValue($container, $config));
         (new ErrorReporter($provider))->report(new ErrorOccurrence(new RuntimeException('private'), 'ERR-app-logger'), CliContext::fromArgv());
     }
 
@@ -65,8 +65,8 @@ final class Psr3ErrorListenerFactoryTest extends TestCase
         $container = $this->createStub(ContainerInterface::class);
         $container->method('get')->willReturn(new \stdClass());
 
-        $this->expectException(LogicException::class);
+        $this->expectException(InvalidContainerValueException::class);
         $this->expectExceptionMessage(LoggerInterface::class);
-        (new Psr3ErrorListenerFactory())($container);
+        (new Psr3ErrorListenerFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     }
 }

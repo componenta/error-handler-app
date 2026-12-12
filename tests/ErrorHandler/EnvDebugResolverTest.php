@@ -6,6 +6,7 @@ use Componenta\Error\App\EnvDebugResolver;
 use Componenta\Config\Environment;
 use Componenta\Config\Config;
 use Componenta\Config\ConfigKey;
+use Componenta\Config\ContainerValue;
 use Componenta\Error\App\ConfigProvider;
 use Componenta\Error\App\ConfigKey as ErrorConfigKey;
 use Componenta\Error\Renderer\SafeRenderer;
@@ -127,21 +128,9 @@ it('does not reread dotenv after runtime configuration is composed', function ()
         expect(EnvDebugResolver::resolve($paths, new Environment([])))->toBeFalse();
         expect(EnvDebugResolver::resolve($paths, new Environment(['APP_DEBUG' => true])))->toBeTrue();
 
-        $container = new class($paths, $disabled) implements ContainerInterface {
-            public function __construct(private PathResolverInterface $paths, private Environment $environment) {}
-            public function has(string $id): bool
-            {
-                return in_array($id, [PathResolverInterface::class, Config::class], true);
-            }
-            public function get(string $id): mixed
-            {
-                return match ($id) {
-                    PathResolverInterface::class => $this->paths,
-                    Config::class => new Config([], $this->environment),
-                    default => throw new LogicException('Unexpected service.'),
-                };
-            }
-        };
+        $services = $this->createStub(ContainerInterface::class);
+        $services->method('get')->willReturnMap([[PathResolverInterface::class, $paths]]);
+        $container = new ContainerValue($services, new Config([], $disabled));
         $definition = (new ConfigProvider())();
         $factory = $definition[ConfigKey::DEPENDENCIES][ConfigKey::FACTORIES][ErrorConfigKey::HTTP_RENDERER];
         expect($factory($container))->toBeInstanceOf(SafeRenderer::class);

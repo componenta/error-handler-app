@@ -5,26 +5,10 @@ declare(strict_types=1);
 namespace Componenta\Error\App\Internal;
 
 use LogicException;
-use Psr\Container\ContainerInterface;
 
-/** @internal Validates untyped PSR-11 service boundaries. */
+/** @internal Validates configured service identifiers. */
 final class TypedService
 {
-    /**
-     * @template T of object
-     * @param class-string<T> $type
-     * @return T
-     */
-    public static function get(ContainerInterface $container, string $id, string $type): object
-    {
-        $service = $container->get($id);
-        if (!$service instanceof $type) {
-            throw new LogicException(sprintf('Service "%s" must implement %s; got %s.', $id, $type, get_debug_type($service)));
-        }
-
-        return $service;
-    }
-
     /**
      * @param array<array-key, mixed> $ids
      * @return list<string>

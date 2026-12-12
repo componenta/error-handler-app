@@ -8,7 +8,9 @@ use Componenta\ClassFinder\ClassIterator;
 use Componenta\ClassFinder\ClassIteratorInterface;
 use Componenta\Config\Config;
 use Componenta\Config\ConfigKey as DependencyConfigKey;
+use Componenta\Config\ContainerValue;
 use Componenta\Config\Environment;
+use Componenta\Config\Exception\InvalidContainerValueException;
 use Componenta\Error\App\ConfigKey;
 use Componenta\Error\App\ConfigProvider;
 use Componenta\Error\App\Factory\ErrorListenerProviderFactory;
@@ -57,7 +59,7 @@ final class ReportingConfigurationTest extends TestCase
         $resolutions = [];
         $container = $this->container([PathResolverInterface::class => new \stdClass()], $resolutions);
 
-        $this->expectException(LogicException::class);
+        $this->expectException(InvalidContainerValueException::class);
         $this->expectExceptionMessage(PathResolverInterface::class);
         $factory($container);
     }
@@ -90,13 +92,12 @@ final class ReportingConfigurationTest extends TestCase
         ], new Environment([]));
         $resolutions = [];
         $container = $this->container([
-            Config::class => $config,
             ClassIteratorInterface::class => $source,
             'all' => $all,
             'priority' => $priority,
             DiscoveredErrorListener::class => $discovered,
             ExplicitAttributedListener::class => $explicit,
-        ], $resolutions);
+        ], $resolutions, $config);
 
         $provider = (new ErrorListenerProviderFactory())($container);
         $reporter = new ErrorReporter($provider, (new NonReportableErrorsFactory())($container));
@@ -127,10 +128,9 @@ final class ReportingConfigurationTest extends TestCase
         $listener = new ExplicitAttributedListener();
         $resolutions = [];
         $container = $this->container([
-            Config::class => $config,
             ClassIteratorInterface::class => new \stdClass(),
             ExplicitAttributedListener::class => $listener,
-        ], $resolutions);
+        ], $resolutions, $config);
         $provider = (new ErrorListenerProviderFactory())($container);
         self::assertSame([$listener], iterator_to_array($provider->provideFor(new LogicException())));
         self::assertNotContains(ClassIteratorInterface::class, $resolutions);
@@ -141,7 +141,7 @@ final class ReportingConfigurationTest extends TestCase
         $config = new Config([ConfigKey::ERROR_LISTENERS => [Throwable::class => ['all']]], new Environment([]));
         $listener = ErrorListener::createFrom(static function (): void {});
         $resolutions = [];
-        $container = $this->container([Config::class => $config, 'all' => $listener], $resolutions);
+        $container = $this->container(['all' => $listener], $resolutions, $config);
         self::assertSame([$listener], iterator_to_array((new ErrorListenerProviderFactory())($container)->provideFor(new RuntimeException())));
     }
 
@@ -168,11 +168,10 @@ final class ReportingConfigurationTest extends TestCase
         $resolutions = [];
         foreach ([$fresh, $prepared] as $source) {
             $container = $this->container([
-                Config::class => $config,
                 ClassIteratorInterface::class => $source,
                 DiscoveredErrorListener::class => $runtime,
                 ExplicitAttributedListener::class => $logic,
-            ], $resolutions);
+            ], $resolutions, $config);
             $provider = (new ErrorListenerProviderFactory())($container);
 
             self::assertSame([$runtime], iterator_to_array($provider->provideFor(new RuntimeException())));
@@ -182,15 +181,15 @@ final class ReportingConfigurationTest extends TestCase
         }
     }
 
-    private function container(array $services, array &$resolutions): ContainerInterface
+    private function container(array $services, array &$resolutions, ?Config $config = null): ContainerValue
     {
         $container = $this->createStub(ContainerInterface::class);
         $container->method('has')->willReturnCallback(static fn (string $id): bool => array_key_exists($id, $services));
         $container->method('get')->willReturnCallback(static function (string $id) use ($services, &$resolutions): mixed {
             $resolutions[] = $id;
-            return $services[$id];
+            return $services[$id] ?? throw new LogicException("Unexpected service $id.");
         });
 
-        return $container;
+        return new ContainerValue($container, $config ?? new Config([], new Environment([])));
     }
 }

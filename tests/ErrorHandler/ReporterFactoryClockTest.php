@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace Componenta\Error\App\Tests\ErrorHandler;
 
+use Componenta\Config\Config;
+use Componenta\Config\ContainerValue;
+use Componenta\Config\Environment;
 use Componenta\Error\ErrorOccurrence;
-use Componenta\Error\Clock\UtcClock;
 use Componenta\Error\Context\CliContext;
 use Componenta\Error\Event\ErrorEventInterface;
 use Componenta\Error\Event\ErrorListener;
 use Componenta\Error\Event\Provider\ArrayErrorListenerProvider;
 use Componenta\Error\Event\ErrorListenerProviderInterface;
 use Componenta\Error\App\Factory\ErrorReporterFactory;
-use Componenta\Error\Reporter\ErrorReporter;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
@@ -36,7 +37,8 @@ final class ReporterFactoryClockTest extends TestCase
         $container->method('has')->willReturnCallback(static fn (string $id): bool => in_array($id, [ErrorListenerProviderInterface::class, ClockInterface::class], true));
         $container->method('get')->willReturnMap([[ErrorListenerProviderInterface::class, $listeners], [ClockInterface::class, $clock]]);
 
-        (new ErrorReporterFactory())($container)->report(new ErrorOccurrence(new RuntimeException(), 'ERR-test'), CliContext::fromArgv());
+        $reporter = (new ErrorReporterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
+        $reporter->report(new ErrorOccurrence(new RuntimeException(), 'ERR-test'), CliContext::fromArgv());
         self::assertSame($instant, $seen);
     }
 

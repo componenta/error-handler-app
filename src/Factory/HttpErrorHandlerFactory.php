@@ -4,52 +4,52 @@ declare(strict_types=1);
 
 namespace Componenta\Error\App\Factory;
 
+use Componenta\Config\ContainerValue;
 use Componenta\Error\App\ConfigKey;
-use Componenta\Error\Renderer\ErrorRendererInterface;
-use Componenta\Error\Reporter\ErrorReporterInterface;
+use Componenta\Error\App\Internal\TypedService;
 use Componenta\Error\Handler\HttpErrorHandler;
 use Componenta\Error\Http\EmergencyHttpResponseGenerator;
+use Componenta\Error\Http\HttpErrorResponseGeneratorInterface;
+use Componenta\Error\Renderer\ErrorRendererInterface;
 use Componenta\Error\Reporter\ErrorReporter;
+use Componenta\Error\Reporter\ErrorReporterInterface;
 use LogicException;
-use Psr\Container\ContainerInterface;
-use Componenta\Error\App\Internal\TypedService;
-use Componenta\Config\Config;
 use Psr\Http\Message\ResponseFactoryInterface;
 
 final readonly class HttpErrorHandlerFactory
 {
-    public function __invoke(ContainerInterface $container): HttpErrorHandler
+    public function __invoke(ContainerValue $container): HttpErrorHandler
     {
-        $reporter = $container->has(ErrorReporterInterface::class)
-            ? TypedService::get($container, ErrorReporterInterface::class, ErrorReporterInterface::class)
-            : new ErrorReporter();
+        $reporter = $container->find(ErrorReporterInterface::class) ?? new ErrorReporter();
 
         $self = $container->has(ConfigKey::HTTP_FALLBACK_GENERATOR)
             ? new HttpErrorHandler(
-                TypedService::get($container, ConfigKey::HTTP_FALLBACK_GENERATOR, \Componenta\Error\Http\HttpErrorResponseGeneratorInterface::class),
+                $container->get(ConfigKey::HTTP_FALLBACK_GENERATOR, HttpErrorResponseGeneratorInterface::class),
                 $reporter,
                 emergencyGenerator: $container->has(ResponseFactoryInterface::class)
-                    ? new EmergencyHttpResponseGenerator(TypedService::get($container, ResponseFactoryInterface::class, ResponseFactoryInterface::class))
+                    ? new EmergencyHttpResponseGenerator($container->get(ResponseFactoryInterface::class))
                     : null,
             )
             : $this->createDefaultHandler(
                 $container,
-                $container->has(ConfigKey::HTTP_RENDERER) ? TypedService::get($container, ConfigKey::HTTP_RENDERER, \Componenta\Error\Renderer\ErrorRendererInterface::class) : null,
+                $container->find(ConfigKey::HTTP_RENDERER, type: ErrorRendererInterface::class),
                 $reporter,
             );
 
-        $config = TypedService::get($container, Config::class, Config::class);
-        $generators = TypedService::ids($config->array(ConfigKey::HTTP_GENERATORS, []), ConfigKey::HTTP_GENERATORS);
+        $generators = TypedService::ids(
+            $container->config->array(ConfigKey::HTTP_GENERATORS, []),
+            ConfigKey::HTTP_GENERATORS,
+        );
 
         foreach ($generators as $entryId) {
-            $self->addGenerator(TypedService::get($container, $entryId, \Componenta\Error\Http\HttpErrorResponseGeneratorInterface::class));
+            $self->addGenerator($container->get($entryId, HttpErrorResponseGeneratorInterface::class));
         }
 
         return $self;
     }
 
     private function createDefaultHandler(
-        ContainerInterface $container,
+        ContainerValue $container,
         ?ErrorRendererInterface $renderer,
         ErrorReporterInterface $reporter,
     ): HttpErrorHandler {
@@ -62,7 +62,7 @@ final readonly class HttpErrorHandlerFactory
         }
 
         return HttpErrorHandler::createDefaults(
-            TypedService::get($container, ResponseFactoryInterface::class, ResponseFactoryInterface::class),
+            $container->get(ResponseFactoryInterface::class),
             $renderer,
             $reporter,
         );

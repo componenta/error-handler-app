@@ -5,7 +5,7 @@
     "license": "MIT",
     "require": {
         "componenta/class-finder": "^2.2",
-        "componenta/config": "^4.0",
+        "componenta/config": "^4.1",
         "componenta/error-handler": "^2.0",
         "componenta/path-resolver": "^1.0",
         "ext-mbstring": "*",

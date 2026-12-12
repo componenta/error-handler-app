@@ -45,6 +45,8 @@ Config 4 appends listener lists. To replace all default registrations with PSR-3
 
 ## Registered Services
 
+Direct factory calls require `Componenta\Config\ContainerValue` from `componenta/config ^4.1`. The factories use its configuration snapshot for renderers, listeners and error policies. Named renderer and generator services are checked against their declared interfaces.
+
 `Componenta\Error\App\ConfigProvider` configures:
 
 | Key or service | Value |

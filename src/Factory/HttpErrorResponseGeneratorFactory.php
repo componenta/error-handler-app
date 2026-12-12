@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Componenta\Error\App\Factory;
 
+use Componenta\Config\ContainerValue;
 use Componenta\Error\App\ConfigKey;
 use Componenta\Error\Http\HttpErrorResponseGenerator;
+use Componenta\Error\Renderer\ErrorRendererInterface;
 use LogicException;
-use Psr\Container\ContainerInterface;
-use Componenta\Error\App\Internal\TypedService;
 use Psr\Http\Message\ResponseFactoryInterface;
 
 final readonly class HttpErrorResponseGeneratorFactory
 {
-    public function __invoke(ContainerInterface $container): HttpErrorResponseGenerator
+    public function __invoke(ContainerValue $container): HttpErrorResponseGenerator
     {
         if (!$container->has(ResponseFactoryInterface::class)) {
             throw new LogicException(sprintf(
@@ -22,11 +22,9 @@ final readonly class HttpErrorResponseGeneratorFactory
             ));
         }
 
-        $responseFactory = TypedService::get($container, ResponseFactoryInterface::class, ResponseFactoryInterface::class);
+        $responseFactory = $container->get(ResponseFactoryInterface::class);
 
-        $renderer = $container->has(ConfigKey::HTTP_RENDERER)
-            ? TypedService::get($container, ConfigKey::HTTP_RENDERER, \Componenta\Error\Renderer\ErrorRendererInterface::class)
-            : null;
+        $renderer = $container->find(ConfigKey::HTTP_RENDERER, type: ErrorRendererInterface::class);
 
         return $renderer === null
             ? new HttpErrorResponseGenerator($responseFactory)

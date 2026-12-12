@@ -4,31 +4,28 @@ declare(strict_types=1);
 
 namespace Componenta\Error\App\Factory;
 
+use Componenta\Config\ContainerValue;
 use Componenta\Error\App\ConfigKey;
-use Componenta\Error\Reporter\ErrorReporterInterface;
 use Componenta\Error\Handler\CliErrorHandler;
+use Componenta\Error\Handler\CliErrorHandlerInterface;
+use Componenta\Error\Renderer\ErrorRendererInterface;
 use Componenta\Error\Reporter\ErrorReporter;
-use Psr\Container\ContainerInterface;
-use Componenta\Error\App\Internal\TypedService;
+use Componenta\Error\Reporter\ErrorReporterInterface;
 
 final readonly class CliErrorHandlerFactory
 {
-    public function __invoke(ContainerInterface $container): CliErrorHandler
+    public function __invoke(ContainerValue $container): CliErrorHandler
     {
-        $reporter = $container->has(ErrorReporterInterface::class)
-            ? TypedService::get($container, ErrorReporterInterface::class, ErrorReporterInterface::class)
-            : new ErrorReporter();
+        $reporter = $container->find(ErrorReporterInterface::class) ?? new ErrorReporter();
 
         if ($container->has(ConfigKey::CLI_FALLBACK_HANDLER)) {
             return new CliErrorHandler(
-                TypedService::get($container, ConfigKey::CLI_FALLBACK_HANDLER, \Componenta\Error\Handler\CliErrorHandlerInterface::class),
+                $container->get(ConfigKey::CLI_FALLBACK_HANDLER, CliErrorHandlerInterface::class),
                 $reporter,
             );
         }
 
-        $renderer = $container->has(ConfigKey::CLI_RENDERER)
-            ? TypedService::get($container, ConfigKey::CLI_RENDERER, \Componenta\Error\Renderer\ErrorRendererInterface::class)
-            : null;
+        $renderer = $container->find(ConfigKey::CLI_RENDERER, type: ErrorRendererInterface::class);
 
         return CliErrorHandler::createDefaults($renderer, $reporter);
     }
