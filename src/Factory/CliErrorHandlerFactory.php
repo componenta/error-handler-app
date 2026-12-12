@@ -16,16 +16,14 @@ final readonly class CliErrorHandlerFactory
 {
     public function __invoke(ContainerValue $container): CliErrorHandler
     {
-        $reporter = $container->find(ErrorReporterInterface::class) ?? new ErrorReporter();
+        $reporter = $container->findService(ErrorReporterInterface::class) ?? new ErrorReporter();
 
-        if ($container->has(ConfigKey::CLI_FALLBACK_HANDLER)) {
-            return new CliErrorHandler(
-                $container->get(ConfigKey::CLI_FALLBACK_HANDLER, CliErrorHandlerInterface::class),
-                $reporter,
-            );
+        $fallback = $container->findService(ConfigKey::CLI_FALLBACK_HANDLER, CliErrorHandlerInterface::class);
+        if ($fallback !== null) {
+            return new CliErrorHandler($fallback, $reporter);
         }
 
-        $renderer = $container->find(ConfigKey::CLI_RENDERER, type: ErrorRendererInterface::class);
+        $renderer = $container->findService(ConfigKey::CLI_RENDERER, ErrorRendererInterface::class);
 
         return CliErrorHandler::createDefaults($renderer, $reporter);
     }

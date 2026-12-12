@@ -24,7 +24,7 @@ final readonly class ErrorListenerProviderFactory
             new ArrayErrorListenerProvider($this->registrations($container)),
             new AttributeErrorListenerProvider(
                 $this->classes($container),
-                static fn (string $class): ErrorListenerInterface => $container->get($class),
+                static fn (string $class): ErrorListenerInterface => $container->service($class),
             ),
         ];
 
@@ -44,11 +44,11 @@ final readonly class ErrorListenerProviderFactory
             $result[$type] = [];
             foreach ($entries as $entry) {
                 if (is_string($entry) && $entry !== '') {
-                    $result[$type][] = $container->get($entry, ErrorListenerInterface::class);
+                    $result[$type][] = $container->service($entry, ErrorListenerInterface::class);
                 } elseif (is_array($entry) && isset($entry['listener'], $entry['priority'])
                     && is_string($entry['listener']) && $entry['listener'] !== '' && is_int($entry['priority'])) {
                     $result[$type][] = [
-                        'listener' => $container->get($entry['listener'], ErrorListenerInterface::class),
+                        'listener' => $container->service($entry['listener'], ErrorListenerInterface::class),
                         'priority' => $entry['priority'],
                     ];
                 } else {
@@ -76,15 +76,13 @@ final readonly class ErrorListenerProviderFactory
             $result[] = $class;
         }
 
-        if (!$container->config->bool(ConfigKey::DISCOVER_ERROR_LISTENERS, true)
-            || !$container->has(ClassIteratorInterface::class)) {
+        if (!$container->config->bool(ConfigKey::DISCOVER_ERROR_LISTENERS, true)) {
             return $result;
         }
 
         // Reuse the application's class iterator (including its built map).
         // Never start a second filesystem scan or inspect classes during dispatch.
-        $discovered = $container->get(ClassIteratorInterface::class);
-        foreach ($discovered as $info) {
+        foreach ($container->findService(ClassIteratorInterface::class) ?? [] as $info) {
             if (!$info->isConcrete) {
                 continue;
             }

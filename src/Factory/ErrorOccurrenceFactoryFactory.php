@@ -12,8 +12,8 @@ final readonly class ErrorOccurrenceFactoryFactory
 {
     public function __invoke(ContainerValue $container): ErrorOccurrenceFactory
     {
-        return $container->has(ErrorIdGeneratorInterface::class)
-            ? new ErrorOccurrenceFactory($container->get(ErrorIdGeneratorInterface::class))
-            : new ErrorOccurrenceFactory();
+        $generator = $container->findService(ErrorIdGeneratorInterface::class);
+
+        return $generator === null ? new ErrorOccurrenceFactory() : new ErrorOccurrenceFactory($generator);
     }
 }

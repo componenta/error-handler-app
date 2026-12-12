@@ -18,9 +18,9 @@ final readonly class ErrorReporterFactory
     public function __invoke(ContainerValue $container): ErrorReporter
     {
         return new ErrorReporter(
-            listeners: $container->find(ErrorListenerProviderInterface::class) ?? new ArrayErrorListenerProvider(),
-            policy: $container->find(ErrorReportingPolicyInterface::class) ?? new NonReportableErrors(),
-            clock: $container->find(ClockInterface::class) ?? new UtcClock(),
+            listeners: $container->findService(ErrorListenerProviderInterface::class) ?? new ArrayErrorListenerProvider(),
+            policy: $container->findService(ErrorReportingPolicyInterface::class) ?? new NonReportableErrors(),
+            clock: $container->findService(ClockInterface::class) ?? new UtcClock(),
         );
     }
 }

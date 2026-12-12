@@ -7,6 +7,7 @@ namespace Componenta\Error\App\Tests\ErrorHandler;
 use Componenta\Config\Config;
 use Componenta\Config\ContainerValue;
 use Componenta\Config\Environment;
+use Componenta\Config\Exception\InvalidContainerValueException;
 use Componenta\Error\ErrorOccurrence;
 use Componenta\Error\Context\CliContext;
 use Componenta\Error\Event\ErrorEventInterface;
@@ -42,4 +43,15 @@ final class ReporterFactoryClockTest extends TestCase
         self::assertSame($instant, $seen);
     }
 
+    public function testFactoryRejectsAnExplicitlyRegisteredNullClock(): void
+    {
+        $services = $this->createStub(ContainerInterface::class);
+        $services->method('has')->willReturnCallback(static fn (string $id): bool => $id === ClockInterface::class);
+        $services->method('get')->willReturn(null);
+        $container = new ContainerValue($services, new Config([], new Environment([])));
+
+        $this->expectException(InvalidContainerValueException::class);
+        $this->expectExceptionMessage(ClockInterface::class);
+        (new ErrorReporterFactory())($container);
+    }
 }

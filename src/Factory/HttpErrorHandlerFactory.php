@@ -20,21 +20,23 @@ final readonly class HttpErrorHandlerFactory
 {
     public function __invoke(ContainerValue $container): HttpErrorHandler
     {
-        $reporter = $container->find(ErrorReporterInterface::class) ?? new ErrorReporter();
+        $reporter = $container->findService(ErrorReporterInterface::class) ?? new ErrorReporter();
 
-        $self = $container->has(ConfigKey::HTTP_FALLBACK_GENERATOR)
-            ? new HttpErrorHandler(
-                $container->get(ConfigKey::HTTP_FALLBACK_GENERATOR, HttpErrorResponseGeneratorInterface::class),
+        $fallback = $container->findService(ConfigKey::HTTP_FALLBACK_GENERATOR, HttpErrorResponseGeneratorInterface::class);
+        if ($fallback !== null) {
+            $responseFactory = $container->findService(ResponseFactoryInterface::class);
+            $self = new HttpErrorHandler(
+                $fallback,
                 $reporter,
-                emergencyGenerator: $container->has(ResponseFactoryInterface::class)
-                    ? new EmergencyHttpResponseGenerator($container->get(ResponseFactoryInterface::class))
-                    : null,
-            )
-            : $this->createDefaultHandler(
+                emergencyGenerator: $responseFactory === null ? null : new EmergencyHttpResponseGenerator($responseFactory),
+            );
+        } else {
+            $self = $this->createDefaultHandler(
                 $container,
-                $container->find(ConfigKey::HTTP_RENDERER, type: ErrorRendererInterface::class),
+                $container->findService(ConfigKey::HTTP_RENDERER, ErrorRendererInterface::class),
                 $reporter,
             );
+        }
 
         $generators = TypedService::ids(
             $container->config->array(ConfigKey::HTTP_GENERATORS, []),
@@ -42,7 +44,7 @@ final readonly class HttpErrorHandlerFactory
         );
 
         foreach ($generators as $entryId) {
-            $self->addGenerator($container->get($entryId, HttpErrorResponseGeneratorInterface::class));
+            $self->addGenerator($container->service($entryId, HttpErrorResponseGeneratorInterface::class));
         }
 
         return $self;
@@ -53,18 +55,13 @@ final readonly class HttpErrorHandlerFactory
         ?ErrorRendererInterface $renderer,
         ErrorReporterInterface $reporter,
     ): HttpErrorHandler {
-        if (!$container->has(ResponseFactoryInterface::class)) {
-            throw new LogicException(sprintf(
+        $responseFactory = $container->findService(ResponseFactoryInterface::class)
+            ?? throw new LogicException(sprintf(
                 'HTTP error handling requires "%s" or a configured "%s". Install and register a PSR-17 integration package.',
                 ResponseFactoryInterface::class,
                 ConfigKey::HTTP_FALLBACK_GENERATOR,
             ));
-        }
 
-        return HttpErrorHandler::createDefaults(
-            $container->get(ResponseFactoryInterface::class),
-            $renderer,
-            $reporter,
-        );
+        return HttpErrorHandler::createDefaults($responseFactory, $renderer, $reporter);
     }
 }

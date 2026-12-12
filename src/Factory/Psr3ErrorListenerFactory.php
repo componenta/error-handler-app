@@ -14,7 +14,7 @@ final readonly class Psr3ErrorListenerFactory
     public function __invoke(ContainerValue $container): Psr3ErrorListener
     {
         return new Psr3ErrorListener(
-            $container->get(LoggerInterface::class),
+            $container->service(LoggerInterface::class),
         );
     }
 }

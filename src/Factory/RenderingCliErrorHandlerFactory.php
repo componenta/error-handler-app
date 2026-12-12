@@ -14,9 +14,8 @@ final readonly class RenderingCliErrorHandlerFactory
 {
     public function __invoke(ContainerValue $container): RenderingCliErrorHandler
     {
-        $renderer = $container->has(ConfigKey::CLI_RENDERER)
-            ? $container->get(ConfigKey::CLI_RENDERER, ErrorRendererInterface::class)
-            : new SafeCliRenderer();
+        $renderer = $container->findService(ConfigKey::CLI_RENDERER, ErrorRendererInterface::class)
+            ?? new SafeCliRenderer();
 
         return new RenderingCliErrorHandler($renderer);
     }

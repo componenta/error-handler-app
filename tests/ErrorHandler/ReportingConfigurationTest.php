@@ -13,6 +13,7 @@ use Componenta\Config\Environment;
 use Componenta\Config\Exception\InvalidContainerValueException;
 use Componenta\Error\App\ConfigKey;
 use Componenta\Error\App\ConfigProvider;
+use Componenta\Error\App\Factory\CliErrorHandlerFactory;
 use Componenta\Error\App\Factory\ErrorListenerProviderFactory;
 use Componenta\Error\App\Factory\NonReportableErrorsFactory;
 use Componenta\Error\Context\CliContext;
@@ -52,6 +53,16 @@ final class ExplicitAttributedListener implements ErrorListenerInterface
 
 final class ReportingConfigurationTest extends TestCase
 {
+    public function testNamedRendererMustMatchItsInterfaceWhenRegistered(): void
+    {
+        $resolutions = [];
+        $container = $this->container([ConfigKey::CLI_RENDERER => new \stdClass()], $resolutions);
+
+        $this->expectException(InvalidContainerValueException::class);
+        $this->expectExceptionMessage(ConfigKey::CLI_RENDERER);
+        (new CliErrorHandlerFactory())($container);
+    }
+
     public function testRendererFactoryRejectsAnIncorrectlyTypedPathResolver(): void
     {
         $configuration = (new ConfigProvider())();

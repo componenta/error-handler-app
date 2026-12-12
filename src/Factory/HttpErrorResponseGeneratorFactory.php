@@ -15,16 +15,13 @@ final readonly class HttpErrorResponseGeneratorFactory
 {
     public function __invoke(ContainerValue $container): HttpErrorResponseGenerator
     {
-        if (!$container->has(ResponseFactoryInterface::class)) {
-            throw new LogicException(sprintf(
+        $responseFactory = $container->findService(ResponseFactoryInterface::class)
+            ?? throw new LogicException(sprintf(
                 'HTTP error response generation requires "%s". Install and register a PSR-17 integration package.',
                 ResponseFactoryInterface::class,
             ));
-        }
 
-        $responseFactory = $container->get(ResponseFactoryInterface::class);
-
-        $renderer = $container->find(ConfigKey::HTTP_RENDERER, type: ErrorRendererInterface::class);
+        $renderer = $container->findService(ConfigKey::HTTP_RENDERER, ErrorRendererInterface::class);
 
         return $renderer === null
             ? new HttpErrorResponseGenerator($responseFactory)
