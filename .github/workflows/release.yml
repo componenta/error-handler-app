@@ -12,8 +12,6 @@ jobs:
   verify:
     if: startsWith(github.event.head_commit.message, 'Release v')
     uses: ./.github/workflows/verify.yml
-    with:
-      use_published_core: true
 
   publish:
     if: startsWith(github.event.head_commit.message, 'Release v')
