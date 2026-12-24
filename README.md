@@ -22,6 +22,8 @@ Values `1`, `true`, `yes`, and `on` enable debug. A missing `APP_DEBUG` and othe
 
 ## Logging
 
+The reporter factory uses the container's `Psr\Clock\ClockInterface` when registered. Otherwise it creates a `Componenta\Clock\Clock` in UTC. All listeners for an event receive the same timestamp.
+
 `Componenta\Error\App\Listener\FileLogListener` writes structured JSON Lines logs. `Componenta\Error\App\Listener\HtmlLogListener` writes HTML snapshots for browser inspection. Paths are resolved through `componenta/path-resolver`.
 
 `FileLogListener` is registered for HTTP and CLI errors. `HtmlLogListener` is registered only for HTTP errors and writes snapshots only when `APP_DEBUG` is enabled.
@@ -103,7 +105,7 @@ File logging preserves the primary error record even if optional request method 
 
 ## Tests
 
-`composer test` runs the package suite on PHP 8.4 or newer within PHP 8.
+`composer test` runs the package suite on PHP 8.5 or newer within PHP 8.
 The container integration suite requires PHP 8.5.13 or newer within PHP 8.5
 and a DI 6 release. Add DI 6 as a development dependency before running
 `composer test:integration` locally.

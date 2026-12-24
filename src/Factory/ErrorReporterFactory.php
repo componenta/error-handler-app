@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Error\App\Factory;
 
+use Componenta\Clock\Clock;
 use Componenta\Config\ContainerValue;
-use Componenta\Error\Clock\UtcClock;
 use Componenta\Error\Event\ErrorListenerProviderInterface;
 use Componenta\Error\Event\Provider\ArrayErrorListenerProvider;
 use Componenta\Error\Reporter\ErrorReporter;
@@ -20,7 +20,7 @@ final readonly class ErrorReporterFactory
         return new ErrorReporter(
             listeners: $container->findService(ErrorListenerProviderInterface::class) ?? new ArrayErrorListenerProvider(),
             policy: $container->findService(ErrorReportingPolicyInterface::class) ?? new NonReportableErrors(),
-            clock: $container->findService(ClockInterface::class) ?? new UtcClock(),
+            clock: $container->findService(ClockInterface::class) ?? new Clock(),
         );
     }
 }

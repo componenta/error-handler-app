@@ -22,6 +22,8 @@ composer require componenta/error-handler-app
 
 ## Логирование
 
+Фабрика репортёра использует зарегистрированный в контейнере `Psr\Clock\ClockInterface`. Если сервис отсутствует, фабрика создаёт `Componenta\Clock\Clock` в UTC. Все слушатели одного события получают одну и ту же временную метку.
+
 `Componenta\Error\App\Listener\FileLogListener` пишет структурированные записи JSON Lines. `Componenta\Error\App\Listener\HtmlLogListener` пишет HTML-снимки для просмотра в браузере. Пути разрешаются через `componenta/path-resolver`.
 
 `FileLogListener` регистрируется для HTTP и CLI ошибок. `HtmlLogListener` регистрируется только для HTTP ошибок и пишет снимки только при включенном `APP_DEBUG`.

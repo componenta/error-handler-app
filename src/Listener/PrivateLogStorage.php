@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Error\App\Listener;
 
+use Componenta\Stdlib\ResourceStreamWriter;
 use RuntimeException;
 
 /** @internal Storage for private, bounded diagnostic records. */
@@ -181,15 +182,7 @@ final readonly class PrivateLogStorage
     /** @param resource $file */
     private static function write($file, string $record): void
     {
-        $length = strlen($record);
-        $offset = 0;
-        while ($offset < $length) {
-            $written = fwrite($file, substr($record, $offset));
-            if ($written === false || $written === 0) {
-                throw new RuntimeException('Unable to write the complete error log record.');
-            }
-            $offset += $written;
-        }
+        ResourceStreamWriter::write($file, $record);
         if (!fflush($file)) {
             throw new RuntimeException('Unable to flush the error log.');
         }

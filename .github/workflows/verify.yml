@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
+        php: ['8.5', '8.6']
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
@@ -43,7 +43,7 @@ jobs:
           extensions: mbstring
           tools: composer:v2
           coverage: none
-      - run: composer require --dev --no-interaction --no-update 'componenta/di:^6.0'
+      - run: composer require --dev --no-interaction --no-update 'componenta/di:^6.1'
       - uses: componenta/skeleton/.github/actions/source-packages@2c0aa0e7f18ed503844073c6c363c11c7b0056c8
         with:
           packages: 'config'

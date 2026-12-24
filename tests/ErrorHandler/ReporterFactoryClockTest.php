@@ -43,6 +43,24 @@ final class ReporterFactoryClockTest extends TestCase
         self::assertSame($instant, $seen);
     }
 
+    public function testFactoryProvidesUtcTimestampsWhenNoClockIsRegistered(): void
+    {
+        $timestamp = null;
+        $listener = ErrorListener::createFrom(static function (ErrorEventInterface $event) use (&$timestamp): void {
+            $timestamp = $event->timestamp;
+        });
+        $services = $this->createStub(ContainerInterface::class);
+        $services->method('has')->willReturnCallback(static fn (string $id): bool => $id === ErrorListenerProviderInterface::class);
+        $services->method('get')->willReturn(new ArrayErrorListenerProvider([\Throwable::class => [$listener]]));
+        $container = new ContainerValue($services, new Config([], new Environment([])));
+
+        $reporter = (new ErrorReporterFactory())($container);
+        $reporter->report(new ErrorOccurrence(new RuntimeException(), 'ERR-utc'), CliContext::fromArgv());
+
+        self::assertInstanceOf(DateTimeImmutable::class, $timestamp);
+        self::assertSame('UTC', $timestamp->getTimezone()->getName());
+    }
+
     public function testFactoryRejectsAnExplicitlyRegisteredNullClock(): void
     {
         $services = $this->createStub(ContainerInterface::class);
