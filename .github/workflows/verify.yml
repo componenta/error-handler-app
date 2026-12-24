@@ -24,7 +24,7 @@ jobs:
           coverage: none
           tools: composer:v2
       - run: composer validate --strict
-      - uses: componenta/skeleton/.github/actions/source-packages@2c0aa0e7f18ed503844073c6c363c11c7b0056c8
+      - uses: componenta/skeleton/.github/actions/source-packages@846742991dd8994be7b95d45e2b9f6adfda6afa0
         with:
           packages: 'config'
       - run: composer update --no-interaction --prefer-dist
@@ -44,7 +44,7 @@ jobs:
           tools: composer:v2
           coverage: none
       - run: composer require --dev --no-interaction --no-update 'componenta/di:^6.1'
-      - uses: componenta/skeleton/.github/actions/source-packages@2c0aa0e7f18ed503844073c6c363c11c7b0056c8
+      - uses: componenta/skeleton/.github/actions/source-packages@846742991dd8994be7b95d45e2b9f6adfda6afa0
         with:
           packages: 'config'
       - run: composer update --no-interaction --prefer-dist
